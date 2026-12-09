@@ -1,0 +1,1552 @@
+{
+  "info": {
+    "_postman_id": "75ea8ada-7562-4400-b9d2-8fa8e49a8564",
+    "name": "ISIMG Don du Sang - API REST",
+    "description": "Collection de tests du projet SOA (LSIM3) : service Web RESTful de gestion des donneurs de sang de l'ISIMG.\n\nDémarrer l'API (`mvn spring-boot:run`) puis exécuter la collection dans l'ordre (Run collection). Authentification Basic définie au niveau de la collection (admin / admin123), surchargée dans le dossier Sécurité.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{username}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1 - Scénarios CRUD",
+      "item": [
+        {
+          "name": "01 - Consulter la liste initiale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON de type tableau\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.collectionVariables.set(\"nbInitial\", pm.response.json().length);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Le serveur renvoie un tableau JSON contenant les 6 donneurs de démonstration chargés au démarrage, avec leur éligibilité calculée."
+          }
+        },
+        {
+          "name": "02 - Créer un donneur et relever l'identifiant",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// CIN et email uniques à chaque exécution (évite le 409 Conflict)",
+                  "const cin = String(Math.floor(10000000 + Math.random() * 89999999));",
+                  "pm.collectionVariables.set(\"cin\", cin);",
+                  "pm.collectionVariables.set(\"email\", \"nour.khelifi.\" + cin + \"@isimg.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 Created\", () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Identifiant attribué par le serveur\", () => pm.expect(d.id).to.be.a(\"number\"));",
+                  "pm.test(\"En-tête Location présent\", () => pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/donneurs/\" + d.id));",
+                  "pm.collectionVariables.set(\"donneurId\", d.id);",
+                  "console.log(\"Identifiant généré :\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : objet JSON du donneur (sans id)  \n**Code attendu** : 201 Created  \n\n**Interprétation** : Le donneur est créé ; l'identifiant est attribué par le serveur et renvoyé dans le corps ainsi que dans l'en-tête Location. Il est enregistré dans la variable {{donneurId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"{{cin}}\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"29876543\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"LSIM3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "03 - Vérifier que le donneur apparaît dans la liste",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "const liste = pm.response.json();",
+                  "const id = Number(pm.collectionVariables.get(\"donneurId\"));",
+                  "pm.test(\"Un donneur de plus\", () => pm.expect(liste.length).to.eql(Number(pm.collectionVariables.get(\"nbInitial\")) + 1));",
+                  "pm.test(\"Le donneur créé est présent\", () => pm.expect(liste.map(d => d.id)).to.include(id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : La liste contient un élément de plus qu'au départ, dont l'identifiant est celui relevé à l'étape 02."
+          }
+        },
+        {
+          "name": "04 - Consulter le donneur créé par son identifiant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Bon donneur\", () => {",
+                  "  pm.expect(d.id).to.eql(Number(pm.collectionVariables.get(\"donneurId\")));",
+                  "  pm.expect(d.cin).to.eql(pm.collectionVariables.get(\"cin\"));",
+                  "  pm.expect(d.groupeSanguin).to.eql(\"O+\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/{{donneurId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "{{donneurId}}"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs/{{donneurId}}`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Le serveur renvoie exactement le donneur créé (mêmes nom, CIN, groupe sanguin)."
+          }
+        },
+        {
+          "name": "05 - Modifier le donneur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Téléphone et niveau modifiés\", () => {",
+                  "  pm.expect(pm.response.json().telephone).to.eql(\"51222333\");",
+                  "  pm.expect(pm.response.json().niveau).to.eql(\"MRGL1\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/{{donneurId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "{{donneurId}}"
+              ]
+            },
+            "description": "**Méthode** : PUT  \n**URL** : `{{baseUrl}}/api/donneurs/{{donneurId}}`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : objet JSON complet modifié  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Le donneur est mis à jour (nouveau téléphone et nouveau niveau) ; la réponse contient la version modifiée.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"{{cin}}\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"51222333\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"MRGL1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "06 - Vérifier les changements",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Modification persistée\", () => pm.expect(pm.response.json().telephone).to.eql(\"51222333\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/{{donneurId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "{{donneurId}}"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs/{{donneurId}}`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Une nouvelle lecture confirme que la modification a bien été enregistrée côté serveur."
+          }
+        },
+        {
+          "name": "07 - Supprimer le donneur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204 No Content\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Pas de corps\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/{{donneurId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "{{donneurId}}"
+              ]
+            },
+            "description": "**Méthode** : DELETE  \n**URL** : `{{baseUrl}}/api/donneurs/{{donneurId}}`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 204 No Content  \n\n**Interprétation** : La suppression réussit ; la réponse n'a pas de corps."
+          }
+        },
+        {
+          "name": "08 - Vérifier la disparition (liste)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(d => d.id);",
+                  "pm.test(\"Donneur absent de la liste\", () => pm.expect(ids).to.not.include(Number(pm.collectionVariables.get(\"donneurId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Le donneur supprimé n'apparaît plus ; la liste a retrouvé sa taille initiale."
+          }
+        },
+        {
+          "name": "09 - Vérifier la disparition (GET /{id})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Erreur structurée\", () => pm.expect(pm.response.json().code).to.eql(\"DONNEUR_INTROUVABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/{{donneurId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "{{donneurId}}"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs/{{donneurId}}`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 404 Not Found  \n\n**Interprétation** : La ressource n'existe plus : l'API renvoie 404 avec un objet d'erreur JSON (code DONNEUR_INTROUVABLE)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Cas d'erreur",
+      "item": [
+        {
+          "name": "10 - Corps vide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code JSON_INVALIDE\", () => pm.expect(pm.response.json().code).to.eql(\"JSON_INVALIDE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : vide  \n**Code attendu** : 400 Bad Request  \n\n**Interprétation** : Aucun JSON n'est fourni : Spring ne peut pas désérialiser le corps ; l'API renvoie le code JSON_INVALIDE avec un message explicite.",
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "11 - JSON mal formé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code JSON_INVALIDE\", () => pm.expect(pm.response.json().code).to.eql(\"JSON_INVALIDE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : {\"nom\": \"Khelifi\", \"prenom\":   \n**Code attendu** : 400 Bad Request  \n\n**Interprétation** : Le JSON est syntaxiquement incorrect (accolade et guillemet manquants) : rejet avant toute logique métier.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Khelifi\", \"prenom\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12 - Données invalides (règles de validation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Code VALIDATION_ECHOUEE\", () => pm.expect(e.code).to.eql(\"VALIDATION_ECHOUEE\"));",
+                  "pm.test(\"Détail par champ\", () => pm.expect(e.details.length).to.be.above(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : JSON avec valeurs invalides  \n**Code attendu** : 400 Bad Request  \n\n**Interprétation** : Nom vide, CIN non numérique, email et téléphone mal formés : la réponse liste chaque champ en erreur dans le tableau details.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"12AB\",\n  \"email\": \"pas-un-email\",\n  \"telephone\": \"123\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "13 - Groupe sanguin inconnu",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// CIN et email uniques à chaque exécution (évite le 409 Conflict)",
+                  "const cin = String(Math.floor(10000000 + Math.random() * 89999999));",
+                  "pm.collectionVariables.set(\"cin\", cin);",
+                  "pm.collectionVariables.set(\"email\", \"nour.khelifi.\" + cin + \"@isimg.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Valeurs autorisées indiquées\", () => pm.expect(pm.response.json().message).to.include(\"O-\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : JSON avec groupeSanguin = C+  \n**Code attendu** : 400 Bad Request  \n\n**Interprétation** : \"C+\" n'est pas un groupe sanguin : l'API indique les valeurs autorisées.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"{{cin}}\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"29876543\",\n  \"groupeSanguin\": \"C+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"LSIM3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14 - Règle métier : donneur mineur",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// CIN et email uniques à chaque exécution (évite le 409 Conflict)",
+                  "const cin = String(Math.floor(10000000 + Math.random() * 89999999));",
+                  "pm.collectionVariables.set(\"cin\", cin);",
+                  "pm.collectionVariables.set(\"email\", \"nour.khelifi.\" + cin + \"@isimg.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code AGE_NON_AUTORISE\", () => pm.expect(pm.response.json().code).to.eql(\"AGE_NON_AUTORISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : JSON avec dateNaissance = 2012-01-01  \n**Code attendu** : 400 Bad Request  \n\n**Interprétation** : Le donneur a moins de 18 ans : la règle métier AGE_NON_AUTORISE refuse l'inscription.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"{{cin}}\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"29876543\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2012-01-01\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"LSIM3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "15 - Règle métier : CIN déjà utilisé",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// CIN et email uniques à chaque exécution (évite le 409 Conflict)",
+                  "const cin = String(Math.floor(10000000 + Math.random() * 89999999));",
+                  "pm.collectionVariables.set(\"cin\", cin);",
+                  "pm.collectionVariables.set(\"email\", \"nour.khelifi.\" + cin + \"@isimg.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Code CIN_DEJA_UTILISE\", () => pm.expect(pm.response.json().code).to.eql(\"CIN_DEJA_UTILISE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : JSON avec cin = 11223344  \n**Code attendu** : 409 Conflict  \n\n**Interprétation** : Le CIN 11223344 appartient déjà à un donneur de démonstration : l'API refuse le doublon.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"11223344\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"29876543\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"LSIM3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "16 - Modifier un identifiant inexistant",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// CIN et email uniques à chaque exécution (évite le 409 Conflict)",
+                  "const cin = String(Math.floor(10000000 + Math.random() * 89999999));",
+                  "pm.collectionVariables.set(\"cin\", cin);",
+                  "pm.collectionVariables.set(\"email\", \"nour.khelifi.\" + cin + \"@isimg.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Code DONNEUR_INTROUVABLE\", () => pm.expect(pm.response.json().code).to.eql(\"DONNEUR_INTROUVABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "9999"
+              ]
+            },
+            "description": "**Méthode** : PUT  \n**URL** : `{{baseUrl}}/api/donneurs/9999`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : objet JSON valide  \n**Code attendu** : 404 Not Found  \n\n**Interprétation** : Aucun donneur 9999 : la modification est impossible, l'API renvoie DONNEUR_INTROUVABLE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"{{cin}}\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"29876543\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"LSIM3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "17 - Supprimer un identifiant inexistant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "9999"
+              ]
+            },
+            "description": "**Méthode** : DELETE  \n**URL** : `{{baseUrl}}/api/donneurs/9999`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 404 Not Found  \n\n**Interprétation** : Supprimer une ressource absente n'est pas silencieux : 404 informe le client."
+          }
+        },
+        {
+          "name": "18 - Accept: application/json",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Le client demande du JSON, format produit par l'API : la négociation de contenu réussit (Content-Type: application/json)."
+          }
+        },
+        {
+          "name": "19 - Accept: text/xml",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 406 Not Acceptable\", () => pm.response.to.have.status(406));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/xml"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic, Accept: text/xml  \n**Corps** : aucun  \n**Code attendu** : 406 Not Acceptable  \n\n**Interprétation** : les endpoints déclarent `produces = application/json` et le projet n'inclut pas de convertisseur XML (jackson-dataformat-xml). Le serveur ne peut pas satisfaire la demande du client : il répond 406 Not Acceptable, sans corps. Pour supporter XML, il suffirait d'ajouter la dépendance jackson-dataformat-xml et d'autoriser application/xml dans `produces`."
+          }
+        },
+        {
+          "name": "20 - Identifiant mal formé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code PARAMETRE_INVALIDE\", () => pm.expect(pm.response.json().code).to.eql(\"PARAMETRE_INVALIDE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "abc"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs/abc`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 400 Bad Request  \n\n**Interprétation** : \"abc\" n'est pas un nombre : conversion du paramètre impossible, code PARAMETRE_INVALIDE."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Sécurité (Basic Auth)",
+      "item": [
+        {
+          "name": "21 - Sans identifiants",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401 Unauthorized\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"En-tête WWW-Authenticate\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\")).to.include(\"Basic\"));",
+                  "pm.test(\"Code NON_AUTHENTIFIE\", () => pm.expect(pm.response.json().code).to.eql(\"NON_AUTHENTIFIE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : aucun Authorization  \n**Code attendu** : 401 Unauthorized  \n\n**Interprétation** : l'endpoint métier est protégé ; l'en-tête WWW-Authenticate invite le client à s'authentifier en Basic.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "22 - Identifiants incorrects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401 Unauthorized\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic admin / mauvais  \n**Code attendu** : 401 Unauthorized  \n\n**Interprétation** : le mot de passe ne correspond pas à l'utilisateur en mémoire.",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "admin",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "mauvais",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "23 - Identifiants valides (consultant, lecture)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic consultant / consult123  \n**Code attendu** : 200 OK  \n\n**Interprétation** : le rôle CONSULTANT autorise la lecture.",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "consultant",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "consult123",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "24 - Consultant tente une création",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// CIN et email uniques à chaque exécution (évite le 409 Conflict)",
+                  "const cin = String(Math.floor(10000000 + Math.random() * 89999999));",
+                  "pm.collectionVariables.set(\"cin\", cin);",
+                  "pm.collectionVariables.set(\"email\", \"nour.khelifi.\" + cin + \"@isimg.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403 Forbidden\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Code ACCES_REFUSE\", () => pm.expect(pm.response.json().code).to.eql(\"ACCES_REFUSE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/donneurs`  \n**En-têtes** : Authorization: Basic consultant / consult123  \n**Code attendu** : 403 Forbidden  \n\n**Interprétation** : l'utilisateur est authentifié mais son rôle ne permet pas l'écriture (ADMIN requis). 401 = qui êtes-vous ? / 403 = vous n'avez pas le droit.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"{{cin}}\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"29876543\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"LSIM3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "consultant",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "consult123",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "25 - Documentation OpenAPI sans authentification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Titre personnalisé\", () => pm.expect(pm.response.json().info.title).to.include(\"Don du Sang\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3",
+                "api-docs"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/v3/api-docs`  \n**Code attendu** : 200 OK  \n\n**Interprétation** : la documentation reste publique, conformément au cahier des charges.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Règles métier (dons, éligibilité, compatibilité)",
+      "item": [
+        {
+          "name": "26 - Créer un donneur pour le test des dons",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// CIN et email uniques à chaque exécution (évite le 409 Conflict)",
+                  "const cin = String(Math.floor(10000000 + Math.random() * 89999999));",
+                  "pm.collectionVariables.set(\"cin\", cin);",
+                  "pm.collectionVariables.set(\"email\", \"nour.khelifi.\" + cin + \"@isimg.tn\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"donneurDonId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs"
+              ]
+            },
+            "description": "Prépare un donneur temporaire (201) utilisé par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Khelifi\",\n  \"prenom\": \"Nour\",\n  \"cin\": \"{{cin}}\",\n  \"email\": \"{{email}}\",\n  \"telephone\": \"29876543\",\n  \"groupeSanguin\": \"O+\",\n  \"sexe\": \"F\",\n  \"dateNaissance\": \"2004-02-18\",\n  \"statut\": \"ETUDIANT\",\n  \"niveau\": \"LSIM3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "27 - Enregistrer un don",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"aujourdhui\", new Date().toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Volume enregistré\", () => pm.expect(pm.response.json().volumeMl).to.eql(450));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dons",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dons"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/dons`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : JSON du don  \n**Code attendu** : 201 Created  \n\n**Interprétation** : Le don est accepté (donneur jamais prélevé) ; la date du dernier don du donneur est mise à jour.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donneurId\": {{donneurDonId}},\n  \"dateDon\": \"{{aujourdhui}}\",\n  \"volumeMl\": 450,\n  \"lieu\": \"Collecte ISIMG - Hall principal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "28 - Second don le même jour (délai non respecté)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Code DELAI_NON_RESPECTE\", () => pm.expect(pm.response.json().code).to.eql(\"DELAI_NON_RESPECTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dons",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dons"
+              ]
+            },
+            "description": "**Méthode** : POST  \n**URL** : `{{baseUrl}}/api/dons`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json, Content-Type: application/json  \n**Corps** : JSON du don  \n**Code attendu** : 400 Bad Request  \n\n**Interprétation** : Règle métier : 120 jours minimum entre deux dons pour une femme. Le message indique la date du prochain don possible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donneurId\": {{donneurDonId}},\n  \"dateDon\": \"{{aujourdhui}}\",\n  \"volumeMl\": 450,\n  \"lieu\": \"Collecte ISIMG - Hall principal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "29 - Éligibilité du donneur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Non éligible, 120 jours\", () => {",
+                  "  pm.expect(pm.response.json().eligible).to.eql(false);",
+                  "  pm.expect(pm.response.json().joursRestants).to.eql(120);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/{{donneurDonId}}/eligibilite",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "{{donneurDonId}}",
+                "eligibilite"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs/{{donneurDonId}}/eligibilite`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Le donneur vient de donner : non éligible, 120 jours restants."
+          }
+        },
+        {
+          "name": "30 - Donneurs compatibles avec un receveur AB+",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tous éligibles\", () => pm.response.json().forEach(d => pm.expect(d.eligible).to.eql(true)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/compatibles?receveur=AB%2B",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "compatibles"
+              ],
+              "query": [
+                {
+                  "key": "receveur",
+                  "value": "AB%2B"
+                }
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/donneurs/compatibles?receveur=AB%2B`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : AB+ est receveur universel : tous les donneurs éligibles sont proposés, ceux du groupe AB+ en premier. Le '+' est encodé %2B dans l'URL."
+          }
+        },
+        {
+          "name": "31 - Statistiques",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"8 groupes sanguins\", () => pm.expect(Object.keys(pm.response.json().donneursParGroupe).length).to.eql(8));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/statistiques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "statistiques"
+              ]
+            },
+            "description": "**Méthode** : GET  \n**URL** : `{{baseUrl}}/api/statistiques`  \n**En-têtes** : Authorization: Basic (admin/admin123), Accept: application/json  \n**Corps** : aucun  \n**Code attendu** : 200 OK  \n\n**Interprétation** : Tableau de bord : nombre de donneurs par groupe et par statut, dons et volume collecté."
+          }
+        },
+        {
+          "name": "32 - Nettoyage : supprimer le donneur temporaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/donneurs/{{donneurDonId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "donneurs",
+                "{{donneurDonId}}"
+              ]
+            },
+            "description": "Supprime le donneur temporaire et son historique de dons (204)."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "username",
+      "value": "admin"
+    },
+    {
+      "key": "password",
+      "value": "admin123"
+    },
+    {
+      "key": "donneurId",
+      "value": ""
+    },
+    {
+      "key": "donneurDonId",
+      "value": ""
+    },
+    {
+      "key": "nbInitial",
+      "value": ""
+    },
+    {
+      "key": "cin",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "aujourdhui",
+      "value": ""
+    }
+  ]
+}

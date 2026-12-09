@@ -1,0 +1,31 @@
+Tests exécutés sur l'API réelle (http://localhost:8081) le 2026-12-09 à 21:56, utilisateur admin sauf mention contraire.
+
+Code | Requête                                   | Scénario                     | Résultat
+200  | GET /api/donneurs                         | Liste initiale               | 7 donneurs
+201  | POST /api/donneurs                        | Création                     | id=8 attribué par le serveur
+200  | GET /api/donneurs                         | Liste après création         | 8 donneurs
+200  | GET /api/donneurs/8                       | Consulter                    | donneur 8
+200  | PUT /api/donneurs/8                       | Modifier                     | téléphone mis à jour
+200  | GET /api/donneurs/8/eligibilite           | Éligibilité                  | éligible
+201  | POST /api/dons                            | Enregistrer un don           | don id=6
+400  | POST /api/dons                            | Second don le même jour      | DELAI_NON_RESPECTE (prochain don le 2027-03-09)
+200  | GET /api/donneurs/compatibles?receveur=A%2B | Recherche d'urgence        | 4 donneurs compatibles
+204  | DELETE /api/donneurs/8                    | Supprimer                    | pas de corps
+404  | GET /api/donneurs/8                       | Consulter le supprimé        | DONNEUR_INTROUVABLE
+400  | POST /api/donneurs                        | Corps vide                   | JSON_INVALIDE
+400  | POST /api/donneurs                        | JSON mal formé               | JSON_INVALIDE
+400  | POST /api/donneurs                        | Données invalides            | VALIDATION_ECHOUEE
+400  | POST /api/donneurs                        | Groupe sanguin « C+ »        | VALEUR_INVALIDE
+400  | POST /api/donneurs                        | Donneur de 14 ans            | AGE_NON_AUTORISE
+409  | POST /api/donneurs                        | CIN déjà utilisé             | CIN_DEJA_UTILISE
+404  | PUT /api/donneurs/9999                    | Modifier un id inexistant    | DONNEUR_INTROUVABLE
+404  | DELETE /api/donneurs/9999                 | Supprimer un id inexistant   | DONNEUR_INTROUVABLE
+400  | GET /api/donneurs/abc                     | Id mal formé                 | PARAMETRE_INVALIDE
+200  | GET /api/donneurs (Accept: application/json) | Négociation JSON          | OK
+406  | GET /api/donneurs (Accept: text/xml)      | Négociation XML              | Not Acceptable, aucun convertisseur XML
+401  | GET /api/donneurs (admin / faux)          | Mauvais mot de passe         | NON_AUTHENTIFIE
+200  | GET /api/donneurs (consultant)            | Lecture seule autorisée      | OK
+403  | POST /api/donneurs (consultant)           | Écriture refusée             | ACCES_REFUSE
+200  | GET /api/statistiques                     | Tableau de bord              | OK
+
+Via Swagger UI (Try it out) : GET /api/donneurs -> 200 ; POST /api/donneurs (Nour Khelifi) -> 201, id=7, Location: /api/donneurs/7

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISIMG Don du Sang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F3F6F7;
+    --surface: #FFFFFF;
+    --ink: #17212B;
+    --ink-soft: #5A6672;
+    --line: #DCE3E7;
+    --blood: #B3122E;
+    --blood-deep: #8C0D23;
+    --blood-tint: #FBE9EC;
+    --ok: #23705F;
+    --ok-tint: #E3F2EE;
+    --wait: #9A6412;
+    --wait-tint: #FBF1DF;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+    --radius-s: 6px;
+    --radius-m: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: var(--body); font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--paper); }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--blood); outline-offset: 2px; }
+  h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.15; }
+  .hidden { display: none !important; }
+  a { color: var(--ink); text-decoration-color: var(--blood); text-underline-offset: 3px; }
+  a:hover { color: var(--blood); }
+
+  /* ---------- Login ---------- */
+  #login { min-height: 100%; display: grid; grid-template-columns: 1.1fr 1fr; }
+  .login-side { background: var(--blood); color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .login-side h1 { font-size: clamp(40px, 5vw, 68px); font-weight: 800; letter-spacing: -0.02em; max-width: 9em; }
+  .login-side p { max-width: 30em; opacity: .9; margin: 18px 0 0; font-size: 17px; }
+  .login-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 360px; }
+  .login-groups span { font-family: var(--display); font-weight: 700; font-size: 22px; border: 1.5px solid rgba(255,255,255,.45); border-radius: var(--radius-s); padding: 10px 0; text-align: center; }
+  .login-form { display: flex; align-items: center; justify-content: center; padding: 40px; }
+  .login-form form { width: 100%; max-width: 340px; display: grid; gap: 16px; }
+  .login-form h2 { font-size: 28px; }
+  .login-form .hint { color: var(--ink-soft); font-size: 14px; margin: -6px 0 4px; }
+  label { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+  input, select { border: 1.5px solid var(--line); border-radius: var(--radius-s); padding: 9px 11px; background: var(--surface); font-weight: 400; color: var(--ink); }
+  input:focus, select:focus { border-color: var(--ink); outline: none; }
+  .err-line { color: var(--blood); font-size: 13.5px; min-height: 1.2em; }
+  .accounts { font-size: 13.5px; color: var(--ink-soft); border-top: 1px solid var(--line); padding-top: 14px; }
+  .accounts button { border: 0; background: none; padding: 0; color: var(--blood); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- Buttons ---------- */
+  .btn { border: 1.5px solid var(--ink); background: var(--ink); color: #fff; border-radius: var(--radius-s); padding: 9px 16px; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: #2A3846; }
+  .btn.red { background: var(--blood); border-color: var(--blood); }
+  .btn.red:hover { background: var(--blood-deep); }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: var(--surface); }
+  .btn.small { padding: 5px 10px; font-size: 13.5px; }
+  .btn.danger-text { background: transparent; border-color: transparent; color: var(--blood); padding-left: 6px; padding-right: 6px; }
+
+  /* ---------- App shell ---------- */
+  #app { display: grid; grid-template-columns: 232px 1fr; min-height: 100%; }
+  nav.side { background: var(--ink); color: #DDE4EA; padding: 26px 16px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 26px; }
+  .brand svg { flex: none; }
+  .brand b { font-family: var(--display); font-size: 18px; color: #fff; line-height: 1.1; }
+  .brand small { display: block; font-size: 12.5px; color: #9AA8B4; font-weight: 400; }
+  nav.side button { text-align: left; background: none; border: 0; color: inherit; padding: 9px 12px; border-radius: var(--radius-s); cursor: pointer; font-weight: 500; }
+  nav.side button:hover { background: rgba(255,255,255,.06); }
+  nav.side button[aria-current="page"] { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 3px 0 0 var(--blood); }
+  .who { margin-top: auto; border-top: 1px solid rgba(255,255,255,.12); padding: 16px 12px 0; font-size: 13.5px; }
+  .who strong { color: #fff; display: block; }
+  .who .role { color: #9AA8B4; }
+  .who button { margin-top: 10px; padding: 0; color: #F1A9B5; text-decoration: underline; text-underline-offset: 3px; }
+
+  main { padding: 32px 40px 120px; max-width: 1180px; width: 100%; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .page-head h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.015em; }
+  .page-head p { margin: 4px 0 0; color: var(--ink-soft); max-width: 60ch; }
+
+  /* ---------- Dashboard ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.5px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+  .kpi { padding: 18px 20px; border-left: 1.5px solid var(--line); }
+  .kpi:first-child { border-left: 0; }
+  .kpi .v { font-family: var(--display); font-size: 38px; font-weight: 700; line-height: 1; }
+  .kpi .l { color: var(--ink-soft); font-size: 14px; margin-top: 6px; }
+  .dash-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; margin-top: 22px; }
+  .panel { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-m); padding: 20px 22px; }
+  .panel h2 { font-size: 19px; margin-bottom: 14px; }
+  .bars { display: grid; gap: 9px; }
+  .bar { display: grid; grid-template-columns: 44px 1fr 28px; align-items: center; gap: 10px; font-size: 14px; }
+  .bar b { font-family: var(--display); font-size: 16px; }
+  .bar .track { height: 12px; background: var(--paper); border-radius: 3px; overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--blood); border-radius: 3px; transition: width .5s ease; }
+  .bar .n { text-align: right; color: var(--ink-soft); }
+  .split { display: grid; gap: 12px; }
+  .split div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
+
+  /* ---------- Tables ---------- */
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
+  .toolbar label { min-width: 140px; }
+  .toolbar .grow { flex: 1; min-width: 200px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+  th { text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-soft); padding: 11px 14px; border-bottom: 1.5px solid var(--line); background: #FAFBFC; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover { background: #F8FAFB; }
+  .grp { display: inline-grid; place-items: center; min-width: 44px; height: 30px; padding: 0 8px; border-radius: var(--radius-s); background: var(--blood-tint); color: var(--blood-deep); font-family: var(--display); font-weight: 700; font-size: 15px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+  .pill.ok { background: var(--ok-tint); color: var(--ok); }
+  .pill.wait { background: var(--wait-tint); color: var(--wait); }
+  .muted { color: var(--ink-soft); font-size: 13.5px; }
+  .empty { padding: 32px; text-align: center; color: var(--ink-soft); }
+  .actions { display: flex; gap: 4px; justify-content: flex-end; }
+
+  /* ---------- Emergency ---------- */
+  .urg-intro { max-width: 62ch; color: var(--ink-soft); margin: 0 0 18px; }
+  .groups { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+  .gtile { aspect-ratio: 1 / 1.05; border: 1.5px solid var(--line); background: var(--surface); border-radius: var(--radius-m); font-family: var(--display); font-weight: 800; font-size: clamp(22px, 2.6vw, 34px); cursor: pointer; display: grid; place-items: center; position: relative; transition: background .2s, color .2s, border-color .2s; }
+  .gtile small { position: absolute; bottom: 8px; font-family: var(--body); font-size: 11.5px; font-weight: 600; letter-spacing: 0; }
+  .gtile:hover { border-color: var(--ink); }
+  .gtile.receiver { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .gtile.donor { background: var(--blood); color: #fff; border-color: var(--blood); }
+  .gtile.off { color: #B9C3CA; }
+  .legend { display: flex; gap: 18px; margin: 14px 0 26px; font-size: 13.5px; color: var(--ink-soft); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* ---------- Drawer & modal ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(23,33,43,.38); z-index: 20; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100%); background: var(--surface); z-index: 21; padding: 28px; overflow-y: auto; box-shadow: -18px 0 40px rgba(23,33,43,.15); animation: slide .22s ease; }
+  @keyframes slide { from { transform: translateX(30px); opacity: 0; } }
+  .drawer h2 { font-size: 26px; }
+  .drawer .close { position: absolute; top: 18px; right: 18px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 18px 0; font-size: 14.5px; }
+  .facts dt { color: var(--ink-soft); }
+  .facts dd { margin: 0; }
+  .elig { border-radius: var(--radius-m); padding: 14px 16px; margin: 8px 0 20px; }
+  .elig.ok { background: var(--ok-tint); color: var(--ok); }
+  .elig.wait { background: var(--wait-tint); color: var(--wait); }
+  .elig b { display: block; font-family: var(--display); font-size: 18px; }
+  .hist { list-style: none; padding: 0; margin: 8px 0 0; }
+  .hist li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding: 9px 0; font-size: 14px; }
+  .modal { position: fixed; inset: 0; display: grid; place-items: center; z-index: 22; padding: 20px; }
+  .modal form { background: var(--surface); border-radius: var(--radius-m); padding: 26px; width: min(620px, 100%); max-height: 92vh; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; box-shadow: 0 24px 60px rgba(23,33,43,.25); }
+  .modal h2 { grid-column: 1 / -1; font-size: 24px; }
+  .modal .full { grid-column: 1 / -1; }
+  .modal .foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+  .field-err { color: var(--blood); font-size: 12.5px; font-weight: 500; }
+  input.bad, select.bad { border-color: var(--blood); }
+  .form-err { grid-column: 1 / -1; background: var(--blood-tint); color: var(--blood-deep); padding: 10px 12px; border-radius: var(--radius-s); font-size: 14px; }
+
+  /* ---------- API log ---------- */
+  #log { position: fixed; left: 232px; right: 0; bottom: 0; background: var(--ink); color: #DDE4EA; z-index: 15; font-size: 13px; }
+  #log header { display: flex; justify-content: space-between; align-items: center; padding: 8px 40px; cursor: pointer; }
+  #log header b { font-family: var(--display); font-size: 14.5px; color: #fff; }
+  #log header span { color: #9AA8B4; }
+  #log ol { list-style: none; margin: 0; padding: 0 40px 12px; max-height: 190px; overflow-y: auto; }
+  #log li { display: grid; grid-template-columns: 62px 1fr 64px 60px; gap: 12px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.07); font-family: "Cascadia Code", Consolas, monospace; }
+  #log .m { font-weight: 700; }
+  #log .s2 { color: #7FD1B9; } #log .s4 { color: #F3B562; } #log .s5, #log .s4.auth { color: #F28C9C; }
+  #log .t { color: #9AA8B4; text-align: right; }
+  #log.collapsed ol { display: none; }
+
+  /* ---------- Toast ---------- */
+  #toast { position: fixed; top: 20px; right: 20px; z-index: 40; display: grid; gap: 8px; }
+  .toast { background: var(--ink); color: #fff; padding: 11px 16px; border-radius: var(--radius-s); max-width: 380px; font-size: 14px; box-shadow: 0 10px 30px rgba(23,33,43,.25); border-left: 4px solid var(--ok); }
+  .toast.err { border-left-color: var(--blood); }
+
+  @media (max-width: 900px) {
+    #login { grid-template-columns: 1fr; }
+    .login-side { padding: 32px; }
+    #app { grid-template-columns: 1fr; }
+    nav.side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+    .brand, .who { display: none; }
+    main { padding: 22px 16px 140px; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .kpi:nth-child(3) { border-left: 0; }
+    .dash-grid { grid-template-columns: 1fr; }
+    .groups { grid-template-columns: repeat(4, 1fr); }
+    #log { left: 0; } #log header, #log ol { padding-left: 16px; padding-right: 16px; }
+    .hide-sm { display: none; }
+    .modal form { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ================= Connexion ================= -->
+<section id="login">
+  <div class="login-side">
+    <div>
+      <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true"><path d="M23 2C23 2 3 26 3 38a20 20 0 0 0 40 0C43 26 23 2 23 2Z" fill="#fff"/></svg>
+      <h1 style="margin-top:28px">Un don, trois vies.</h1>
+      <p>Registre des donneurs de sang de l'ISIMG : qui peut donner aujourd'hui, qui appeler en cas d'urgence, et l'historique de chaque collecte.</p>
+    </div>
+    <div class="login-groups" aria-hidden="true">
+      <span>A+</span><span>A-</span><span>B+</span><span>B-</span><span>AB+</span><span>AB-</span><span>O+</span><span>O-</span>
+    </div>
+  </div>
+  <div class="login-form">
+    <form id="loginForm" novalidate>
+      <h2>Connexion</h2>
+      <p class="hint">Identifiez-vous pour accéder au registre.</p>
+      <label>Utilisateur <input id="lUser" autocomplete="username" required></label>
+      <label>Mot de passe <input id="lPass" type="password" autocomplete="current-password" required></label>
+      <label id="baseWrap">Adresse de l'API <input id="lBase"></label>
+      <div class="err-line" id="lErr" role="alert"></div>
+      <button class="btn red" type="submit">Se connecter</button>
+      <div class="accounts">
+        Comptes de test :
+        <button type="button" data-u="admin" data-p="admin123">admin</button> (gestion) ·
+        <button type="button" data-u="consultant" data-p="consult123">consultant</button> (lecture seule)
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ================= Application ================= -->
+<div id="app" class="hidden">
+  <nav class="side" aria-label="Navigation">
+    <div class="brand">
+      <svg width="26" height="32" viewBox="0 0 46 58" aria-hidden="true"><path d="M23 2C23 2 3 26 3 38a20 20 0 0 0 40 0C43 26 23 2 23 2Z" fill="#B3122E"/></svg>
+      <b>Don du Sang<small>ISIMG Gabès</small></b>
+    </div>
+    <button data-view="dash">Tableau de bord</button>
+    <button data-view="donneurs">Donneurs</button>
+    <button data-view="urgence">Urgence</button>
+    <button data-view="dons">Dons</button>
+    <div class="who">
+      <strong id="whoName"></strong>
+      <span class="role" id="whoRole"></span><br>
+      <button id="logout" type="button">Se déconnecter</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Tableau de bord -->
+    <section data-page="dash">
+      <div class="page-head">
+        <div><h1>Tableau de bord</h1><p>État du registre en direct, calculé par le service à chaque visite.</p></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="dash-grid">
+        <div class="panel"><h2>Donneurs par groupe sanguin</h2><div class="bars" id="bars"></div></div>
+        <div class="panel"><h2>Donneurs par profil</h2><div class="split" id="split"></div></div>
+      </div>
+    </section>
+
+    <!-- Donneurs -->
+    <section data-page="donneurs" class="hidden">
+      <div class="page-head">
+        <div><h1>Donneurs</h1><p>Cliquez sur une ligne pour voir l'éligibilité et l'historique des dons.</p></div>
+        <button class="btn red admin-only" id="newDonor" type="button">Inscrire un donneur</button>
+      </div>
+      <div class="toolbar">
+        <label class="grow">Rechercher <input id="fSearch" placeholder="Nom, prénom, CIN ou niveau"></label>
+        <label>Groupe <select id="fGroupe"><option value="">Tous</option></select></label>
+        <label>Profil <select id="fStatut"><option value="">Tous</option><option>ETUDIANT</option><option>ENSEIGNANT</option><option>PERSONNEL</option></select></label>
+        <label>Éligibilité <select id="fElig"><option value="">Tous</option><option value="true">Peut donner</option><option value="false">En attente</option></select></label>
+      </div>
+      <table>
+        <thead><tr><th>Groupe</th><th>Nom</th><th class="hide-sm">Profil</th><th class="hide-sm">Téléphone</th><th>Éligibilité</th><th></th></tr></thead>
+        <tbody id="donorRows"></tbody>
+      </table>
+    </section>
+
+    <!-- Urgence -->
+    <section data-page="urgence" class="hidden">
+      <div class="page-head"><div><h1>Urgence</h1></div></div>
+      <p class="urg-intro">Choisissez le groupe sanguin du patient. Les groupes qui peuvent lui donner s'allument, et la liste montre les donneurs qui peuvent donner aujourd'hui, du même groupe d'abord.</p>
+      <div class="groups" id="groups"></div>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Patient</span><span><i style="background:var(--blood)"></i>Donneurs compatibles</span></div>
+      <div id="urgResult"></div>
+    </section>
+
+    <!-- Dons -->
+    <section data-page="dons" class="hidden">
+      <div class="page-head">
+        <div><h1>Dons</h1><p>Chaque don est contrôlé par le service : âge du donneur et délai depuis son dernier don.</p></div>
+        <button class="btn red admin-only" id="newDon" type="button">Enregistrer un don</button>
+      </div>
+      <table>
+        <thead><tr><th>Date</th><th>Donneur</th><th>Volume</th><th class="hide-sm">Lieu</th><th></th></tr></thead>
+        <tbody id="donRows"></tbody>
+      </table>
+    </section>
+  </main>
+</div>
+
+<!-- Journal des appels -->
+<aside id="log" class="hidden collapsed" aria-label="Journal des appels à l'API">
+  <header id="logHead" role="button" tabindex="0" aria-expanded="false">
+    <b>Journal API</b><span id="logCount">Chaque action de l'interface est un appel REST au service Spring Boot. Cliquez pour afficher.</span>
+  </header>
+  <ol id="logList"></ol>
+</aside>
+
+<div id="toast" aria-live="polite"></div>
+<div id="layer"></div>
+
+<script>
+const GROUPS = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+// Compatibilité des globules rouges : donneur -> receveurs possibles (même table que GroupeSanguin.java)
+const RECEIVES_FROM = {
+  'A+': ['A+','A-','O+','O-'], 'A-': ['A-','O-'],
+  'B+': ['B+','B-','O+','O-'], 'B-': ['B-','O-'],
+  'AB+': GROUPS, 'AB-': ['AB-','A-','B-','O-'],
+  'O+': ['O+','O-'], 'O-': ['O-']
+};
+const PROFILS = { ETUDIANT: 'Étudiant', ENSEIGNANT: 'Enseignant', PERSONNEL: 'Personnel' };
+
+const state = { base: '', auth: '', user: '', admin: false, donneurs: [], view: 'dash' };
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+// ---------- Client REST ----------
+class ApiError extends Error {
+  constructor(status, body) { super(body?.message || ('HTTP ' + status)); this.status = status; this.body = body || {}; }
+}
+async function api(method, path, body) {
+  const t0 = performance.now();
+  const headers = { 'Accept': 'application/json', 'Authorization': state.auth, 'X-Requested-With': 'XMLHttpRequest' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  let res;
+  try {
+    res = await fetch(state.base + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+  } catch (e) {
+    logCall(method, path, 0, performance.now() - t0);
+    throw new ApiError(0, { message: "Le service ne répond pas à " + (state.base || location.origin) + ". Vérifiez que l'API Spring Boot est démarrée." });
+  }
+  logCall(method, path, res.status, performance.now() - t0);
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data;
+}
+function logCall(method, path, status, ms) {
+  const li = document.createElement('li');
+  const cls = status >= 500 || status === 0 ? 's5' : status >= 400 ? 's4' + (status === 401 || status === 403 ? ' auth' : '') : 's2';
+  li.innerHTML = `<span class="m">${method}</span><span>${esc(path)}</span><span class="${cls}">${status || 'échec'}</span><span class="t">${Math.round(ms)} ms</span>`;
+  $('#logList').prepend(li);
+  const n = $('#logList').children.length;
+  $('#logCount').textContent = `${n} appel${n > 1 ? 's' : ''} REST · dernier : ${method} ${path} → ${status || 'échec'}`;
+}
+function toast(msg, err) {
+  const d = document.createElement('div');
+  d.className = 'toast' + (err ? ' err' : '');
+  d.textContent = msg;
+  $('#toast').append(d);
+  setTimeout(() => d.remove(), err ? 6000 : 3500);
+}
+function handle(e) {
+  if (e.status === 401) { toast('Session expirée : reconnectez-vous.', true); return logout(); }
+  if (e.status === 403) return toast("Votre compte est en lecture seule : cette action demande le rôle administrateur.", true);
+  toast(e.message, true);
+}
+
+// ---------- Connexion ----------
+$('#lBase').value = location.protocol.startsWith('http') ? location.origin : 'http://localhost:8081';
+if (location.protocol.startsWith('http')) $('#baseWrap').classList.add('hidden');
+document.querySelectorAll('.accounts button').forEach(b => b.onclick = () => { $('#lUser').value = b.dataset.u; $('#lPass').value = b.dataset.p; $('#lPass').focus(); });
+$('#loginForm').onsubmit = async ev => {
+  ev.preventDefault();
+  $('#lErr').textContent = '';
+  const u = $('#lUser').value.trim(), p = $('#lPass').value;
+  if (!u || !p) { $('#lErr').textContent = 'Saisissez un utilisateur et un mot de passe.'; return; }
+  state.base = $('#lBase').value.replace(/\/$/, '');
+  if (location.protocol.startsWith('http') && state.base === location.origin) state.base = '';
+  state.auth = 'Basic ' + btoa(unescape(encodeURIComponent(u + ':' + p)));
+  try {
+    await api('GET', '/api/statistiques');
+    state.user = u; state.admin = (u === 'admin');
+    $('#whoName').textContent = u;
+    $('#whoRole').textContent = state.admin ? 'Administrateur : lecture et écriture' : 'Consultant : lecture seule';
+    document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !state.admin));
+    $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#log').classList.remove('hidden');
+    show('dash');
+  } catch (e) {
+    $('#lErr').textContent = e.status === 401 ? 'Utilisateur ou mot de passe incorrect.' : e.message;
+  }
+};
+function logout() {
+  state.auth = ''; $('#lPass').value = '';
+  $('#app').classList.add('hidden'); $('#log').classList.add('hidden'); $('#login').classList.remove('hidden');
+  closeLayer();
+}
+$('#logout').onclick = logout;
+$('#logHead').onclick = () => { const c = $('#log').classList.toggle('collapsed'); $('#logHead').setAttribute('aria-expanded', String(!c)); };
+$('#logHead').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#logHead').click(); } };
+
+// ---------- Navigation ----------
+document.querySelectorAll('nav.side [data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
+function show(view) {
+  state.view = view;
+  document.querySelectorAll('[data-page]').forEach(s => s.classList.toggle('hidden', s.dataset.page !== view));
+  document.querySelectorAll('nav.side [data-view]').forEach(b => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  ({ dash: loadDash, donneurs: loadDonneurs, urgence: initUrgence, dons: loadDons })[view]();
+}
+
+// ---------- Tableau de bord ----------
+async function loadDash() {
+  try {
+    const s = await api('GET', '/api/statistiques');
+    $('#kpis').innerHTML = [
+      [s.totalDonneurs, 'donneurs inscrits'],
+      [s.donneursEligibles, "peuvent donner aujourd'hui"],
+      [s.totalDons, 'dons enregistrés'],
+      [(s.volumeTotalMl / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' L', 'de sang collecté']
+    ].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+    const max = Math.max(1, ...Object.values(s.donneursParGroupe));
+    $('#bars').innerHTML = Object.entries(s.donneursParGroupe).map(([g, n]) =>
+      `<div class="bar"><b>${g}</b><div class="track"><div class="fill" style="width:${n / max * 100}%"></div></div><span class="n">${n}</span></div>`).join('');
+    $('#split').innerHTML = Object.entries(s.donneursParStatut).map(([k, n]) => `<div><span>${PROFILS[k] || k}</span><b>${n}</b></div>`).join('');
+  } catch (e) { handle(e); }
+}
+
+// ---------- Donneurs ----------
+$('#fGroupe').innerHTML += GROUPS.map(g => `<option>${g}</option>`).join('');
+['#fGroupe', '#fStatut', '#fElig'].forEach(s => $(s).onchange = loadDonneurs);
+$('#fSearch').oninput = renderDonneurs;
+async function loadDonneurs() {
+  const q = new URLSearchParams();
+  if ($('#fGroupe').value) q.set('groupe', $('#fGroupe').value);
+  if ($('#fStatut').value) q.set('statut', $('#fStatut').value);
+  if ($('#fElig').value) q.set('eligible', $('#fElig').value);
+  try { state.donneurs = await api('GET', '/api/donneurs' + (q.toString() ? '?' + q : '')); renderDonneurs(); }
+  catch (e) { handle(e); }
+}
+function eligPill(d) {
+  return d.eligible ? '<span class="pill ok">Peut donner</span>'
+    : `<span class="pill wait">${d.prochaineDateDon ? 'À partir du ' + fmtDate(d.prochaineDateDon) : 'Hors tranche d\'âge'}</span>`;
+}
+function renderDonneurs() {
+  const s = $('#fSearch').value.trim().toLowerCase();
+  const rows = state.donneurs.filter(d => !s || [d.nom, d.prenom, d.cin, d.niveau].join(' ').toLowerCase().includes(s));
+  $('#donorRows').innerHTML = rows.length ? rows.map(d => `
+    <tr class="clickable" data-id="${d.id}" tabindex="0">
+      <td><span class="grp">${d.groupeSanguin}</span></td>
+      <td><b>${esc(d.prenom)} ${esc(d.nom)}</b><div class="muted">${d.age} ans${d.niveau ? ' · ' + esc(d.niveau) : ''}</div></td>
+      <td class="hide-sm">${PROFILS[d.statut]}</td>
+      <td class="hide-sm">${esc(d.telephone)}</td>
+      <td>${eligPill(d)}</td>
+      <td><div class="actions admin-only ${state.admin ? '' : 'hidden'}">
+        <button class="btn ghost small" data-edit="${d.id}" type="button">Modifier</button>
+        <button class="btn danger-text small" data-del="${d.id}" type="button">Supprimer</button>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="6" class="empty">Aucun donneur ne correspond. ${state.admin ? 'Inscrivez-en un avec le bouton en haut à droite.' : ''}</td></tr>`;
+}
+$('#donorRows').onclick = e => {
+  const edit = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]'), row = e.target.closest('tr[data-id]');
+  if (edit) return openDonorForm(state.donneurs.find(d => d.id == edit.dataset.edit));
+  if (del) return deleteDonor(+del.dataset.del);
+  if (row) openDonor(+row.dataset.id);
+};
+$('#donorRows').onkeydown = e => { const r = e.target.closest('tr[data-id]'); if (r && e.key === 'Enter') openDonor(+r.dataset.id); };
+$('#newDonor').onclick = () => openDonorForm(null);
+
+async function deleteDonor(id) {
+  const d = state.donneurs.find(x => x.id === id);
+  if (!confirm(`Supprimer ${d ? d.prenom + ' ' + d.nom : 'ce donneur'} et son historique de dons ?`)) return;
+  try { await api('DELETE', '/api/donneurs/' + id); toast('Donneur supprimé.'); closeLayer(); loadDonneurs(); }
+  catch (e) { handle(e); }
+}
+
+// ---------- Fiche donneur ----------
+function closeLayer() { $('#layer').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer(); });
+async function openDonor(id) {
+  try {
+    const [d, el, hist] = await Promise.all([
+      api('GET', '/api/donneurs/' + id), api('GET', `/api/donneurs/${id}/eligibilite`), api('GET', `/api/donneurs/${id}/dons`)
+    ]);
+    $('#layer').innerHTML = `
+      <div class="scrim" data-close></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="Fiche donneur">
+        <button class="btn ghost small close" data-close type="button">Fermer</button>
+        <span class="grp" style="height:44px;min-width:60px;font-size:22px">${d.groupeSanguin}</span>
+        <h2 style="margin-top:12px">${esc(d.prenom)} ${esc(d.nom)}</h2>
+        <div class="elig ${el.eligible ? 'ok' : 'wait'}">
+          <b>${el.eligible ? "Peut donner aujourd'hui" : (el.prochaineDateDon ? 'Prochain don le ' + fmtDate(el.prochaineDateDon) : 'Ne peut pas donner')}</b>
+          ${esc(el.motif)}${!el.eligible && el.joursRestants > 0 ? ` · encore ${el.joursRestants} jours` : ''}
+        </div>
+        <dl class="facts">
+          <dt>Âge</dt><dd>${d.age} ans (${fmtDate(d.dateNaissance)})</dd>
+          <dt>Sexe</dt><dd>${d.sexe === 'F' ? 'Femme : 120 jours entre deux dons' : 'Homme : 90 jours entre deux dons'}</dd>
+          <dt>Profil</dt><dd>${PROFILS[d.statut]}${d.niveau ? ', ' + esc(d.niveau) : ''}</dd>
+          <dt>CIN</dt><dd>${esc(d.cin)}</dd>
+          <dt>Téléphone</dt><dd>${esc(d.telephone)}</dd>
+          <dt>Email</dt><dd>${esc(d.email)}</dd>
+          <dt>Inscrit le</dt><dd>${fmtDate(d.dateInscription)}</dd>
+        </dl>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="font-size:18px">Historique des dons</h3>
+          ${state.admin ? `<button class="btn red small" type="button" data-don="${d.id}">Enregistrer un don</button>` : ''}
+        </div>
+        <ul class="hist">${hist.length ? hist.map(h => `<li><span>${fmtDate(h.dateDon)}<div class="muted">${esc(h.lieu)}</div></span><b>${h.volumeMl} mL</b></li>`).join('') : '<li class="muted">Aucun don enregistré pour l\'instant.</li>'}</ul>
+        ${state.admin ? `<div style="display:flex;gap:10px;margin-top:22px"><button class="btn ghost" type="button" data-edit-d="${d.id}">Modifier</button><button class="btn danger-text" type="button" data-del-d="${d.id}">Supprimer le donneur</button></div>` : ''}
+      </aside>`;
+    $('#layer').onclick = e => {
+      if (e.target.closest('[data-close]')) return closeLayer();
+      const don = e.target.closest('[data-don]'); if (don) return openDonForm(+don.dataset.don);
+      const ed = e.target.closest('[data-edit-d]'); if (ed) return openDonorForm(d);
+      const dl = e.target.closest('[data-del-d]'); if (dl) return deleteDonor(d.id);
+    };
+    $('#layer [data-close].close').focus();
+  } catch (e) { handle(e); }
+}
+
+// ---------- Formulaire donneur ----------
+function openDonorForm(d) {
+  const v = d || {};
+  const opt = (list, cur, labels) => list.map(x => `<option value="${x}" ${x === cur ? 'selected' : ''}>${labels ? labels[x] : x}</option>`).join('');
+  $('#layer').innerHTML = `
+    <div class="scrim" data-close></div>
+    <div class="modal" role="dialog" aria-modal="true">
+      <form id="donorForm" novalidate>
+        <h2>${d ? 'Modifier le donneur' : 'Inscrire un donneur'}</h2>
+        <label>Prénom <input name="prenom" value="${esc(v.prenom)}"><span class="field-err" data-for="prenom"></span></label>
+        <label>Nom <input name="nom" value="${esc(v.nom)}"><span class="field-err" data-for="nom"></span></label>
+        <label>CIN <input name="cin" inputmode="numeric" maxlength="8" value="${esc(v.cin)}" placeholder="8 chiffres"><span class="field-err" data-for="cin"></span></label>
+        <label>Téléphone <input name="telephone" inputmode="numeric" maxlength="8" value="${esc(v.telephone)}" placeholder="8 chiffres"><span class="field-err" data-for="telephone"></span></label>
+        <label class="full">Email <input name="email" type="email" value="${esc(v.email)}" placeholder="prenom.nom@isimg.tn"><span class="field-err" data-for="email"></span></label>
+        <label>Groupe sanguin <select name="groupeSanguin"><option value="">Choisir</option>${opt(GROUPS, v.groupeSanguin)}</select><span class="field-err" data-for="groupeSanguin"></span></label>
+        <label>Sexe <select name="sexe"><option value="">Choisir</option>${opt(['F','M'], v.sexe, { F: 'Femme', M: 'Homme' })}</select><span class="field-err" data-for="sexe"></span></label>
+        <label>Date de naissance <input name="dateNaissance" type="date" value="${esc(v.dateNaissance)}"><span class="field-err" data-for="dateNaissance"></span></label>
+        <label>Profil <select name="statut"><option value="">Choisir</option>${opt(Object.keys(PROFILS), v.statut, PROFILS)}</select><span class="field-err" data-for="statut"></span></label>
+        <label>Niveau (facultatif) <input name="niveau" value="${esc(v.niveau)}" placeholder="LSIM3"><span class="field-err" data-for="niveau"></span></label>
+        <label>Dernier don (facultatif) <input name="dateDernierDon" type="date" value="${esc(v.dateDernierDon)}"><span class="field-err" data-for="dateDernierDon"></span></label>
+        <div class="form-err hidden" id="formErr"></div>
+        <div class="foot"><button class="btn ghost" type="button" data-close>Annuler</button><button class="btn red" type="submit">${d ? 'Enregistrer les modifications' : 'Inscrire le donneur'}</button></div>
+      </form>
+    </div>`;
+  $('#layer').onclick = e => { if (e.target.closest('[data-close]')) closeLayer(); };
+  $('#donorForm [name=prenom]').focus();
+  $('#donorForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target, body = {};
+    new FormData(f).forEach((val, k) => body[k] = val === '' ? null : val);
+    clearErrors(f);
+    try {
+      const saved = d ? await api('PUT', '/api/donneurs/' + d.id, body) : await api('POST', '/api/donneurs', body);
+      toast(d ? 'Modifications enregistrées.' : `${saved.prenom} ${saved.nom} est inscrit(e) avec le numéro ${saved.id}.`);
+      closeLayer(); if (state.view === 'donneurs') loadDonneurs(); else show('donneurs');
+    } catch (e) { showErrors(f, e); }
+  };
+}
+function clearErrors(f) { f.querySelectorAll('.field-err').forEach(s => s.textContent = ''); f.querySelectorAll('.bad').forEach(i => i.classList.remove('bad')); $('#formErr').classList.add('hidden'); }
+function showErrors(f, e) {
+  if (e.status === 401 || e.status === 403) return handle(e);
+  const details = e.body.details || [];
+  details.forEach(line => {
+    const [field, ...rest] = line.split(' : ');
+    const span = f.querySelector(`[data-for="${field}"]`), input = f.querySelector(`[name="${field}"]`);
+    if (span) span.textContent = (span.textContent ? span.textContent + ' · ' : '') + rest.join(' : ');
+    if (input) input.classList.add('bad');
+  });
+  if (!details.length || e.status !== 400) { $('#formErr').textContent = e.message; $('#formErr').classList.remove('hidden'); }
+}
+
+// ---------- Dons ----------
+async function loadDons() {
+  try {
+    const [dons, donneurs] = await Promise.all([api('GET', '/api/dons'), api('GET', '/api/donneurs')]);
+    state.donneurs = donneurs;
+    const byId = Object.fromEntries(donneurs.map(d => [d.id, d]));
+    const rows = [...dons].sort((a, b) => b.dateDon.localeCompare(a.dateDon));
+    $('#donRows').innerHTML = rows.length ? rows.map(x => {
+      const d = byId[x.donneurId];
+      return `<tr><td>${fmtDate(x.dateDon)}</td>
+        <td>${d ? `<span class="grp" style="height:26px;min-width:38px;font-size:13px;margin-right:8px">${d.groupeSanguin}</span>${esc(d.prenom)} ${esc(d.nom)}` : '<span class="muted">Donneur supprimé</span>'}</td>
+        <td>${x.volumeMl} mL</td><td class="hide-sm">${esc(x.lieu)}</td>
+        <td><div class="actions">${state.admin ? `<button class="btn danger-text small" data-cancel="${x.id}" type="button">Annuler le don</button>` : ''}</div></td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="empty">Aucun don enregistré. ${state.admin ? 'Enregistrez le premier avec le bouton en haut à droite.' : ''}</td></tr>`;
+  } catch (e) { handle(e); }
+}
+$('#donRows').onclick = async e => {
+  const b = e.target.closest('[data-cancel]'); if (!b) return;
+  if (!confirm('Annuler ce don ? La date du dernier don du donneur sera recalculée.')) return;
+  try { await api('DELETE', '/api/dons/' + b.dataset.cancel); toast('Don annulé.'); loadDons(); } catch (err) { handle(err); }
+};
+$('#newDon').onclick = () => openDonForm(null);
+function openDonForm(donneurId) {
+  const today = new Date().toISOString().slice(0, 10);
+  const opts = state.donneurs.map(d => `<option value="${d.id}" ${d.id === donneurId ? 'selected' : ''}>${esc(d.prenom)} ${esc(d.nom)} (${d.groupeSanguin})${d.eligible ? '' : ' : en attente'}</option>`).join('');
+  $('#layer').innerHTML = `
+    <div class="scrim" data-close></div>
+    <div class="modal" role="dialog" aria-modal="true">
+      <form id="donForm" novalidate>
+        <h2>Enregistrer un don</h2>
+        <label class="full">Donneur <select name="donneurId"><option value="">Choisir</option>${opts}</select><span class="field-err" data-for="donneurId"></span></label>
+        <label>Date du don <input name="dateDon" type="date" value="${today}" max="${today}"><span class="field-err" data-for="dateDon"></span></label>
+        <label>Volume (mL) <input name="volumeMl" type="number" min="250" max="500" step="10" value="450"><span class="field-err" data-for="volumeMl"></span></label>
+        <label class="full">Lieu <input name="lieu" value="Collecte ISIMG, hall principal"><span class="field-err" data-for="lieu"></span></label>
+        <div class="form-err hidden" id="formErr"></div>
+        <div class="foot"><button class="btn ghost" type="button" data-close>Annuler</button><button class="btn red" type="submit">Enregistrer le don</button></div>
+      </form>
+    </div>`;
+  $('#layer').onclick = e => { if (e.target.closest('[data-close]')) closeLayer(); };
+  $('#donForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = ev.target, fd = new FormData(f);
+    const body = { donneurId: fd.get('donneurId') ? +fd.get('donneurId') : null, dateDon: fd.get('dateDon') || null,
+                   volumeMl: fd.get('volumeMl') ? +fd.get('volumeMl') : null, lieu: fd.get('lieu') || null };
+    clearErrors(f);
+    try { await api('POST', '/api/dons', body); toast('Don enregistré.'); closeLayer(); show(state.view); }
+    catch (e) { showErrors(f, e); }
+  };
+}
+
+// ---------- Urgence ----------
+let urgInit = false;
+function initUrgence() {
+  if (!urgInit) {
+    $('#groups').innerHTML = GROUPS.map(g => `<button class="gtile" type="button" data-g="${g}" aria-pressed="false">${g}<small></small></button>`).join('');
+    $('#groups').onclick = e => { const t = e.target.closest('[data-g]'); if (t) pickReceiver(t.dataset.g); };
+    urgInit = true;
+  }
+  $('#urgResult').innerHTML = '';
+  document.querySelectorAll('.gtile').forEach(t => { t.className = 'gtile'; t.querySelector('small').textContent = ''; t.setAttribute('aria-pressed', 'false'); });
+}
+async function pickReceiver(g) {
+  const ok = RECEIVES_FROM[g];
+  document.querySelectorAll('.gtile').forEach(t => {
+    const x = t.dataset.g;
+    t.className = 'gtile ' + (x === g ? 'receiver' : ok.includes(x) ? 'donor' : 'off');
+    t.querySelector('small').textContent = x === g ? 'patient' : ok.includes(x) ? 'compatible' : '';
+    t.setAttribute('aria-pressed', String(x === g));
+  });
+  try {
+    const list = await api('GET', '/api/donneurs/compatibles?receveur=' + encodeURIComponent(g));
+    $('#urgResult').innerHTML = `
+      <div class="page-head" style="margin-bottom:12px"><h2 style="font-size:21px">${list.length ? `${list.length} donneur${list.length > 1 ? 's peuvent' : ' peut'} donner aujourd'hui à un patient ${g}` : `Aucun donneur compatible disponible aujourd'hui pour un patient ${g}`}</h2></div>
+      ${list.length ? `<table><thead><tr><th>Groupe</th><th>Nom</th><th>Téléphone</th><th class="hide-sm">Email</th></tr></thead><tbody>
+        ${list.map(d => `<tr><td><span class="grp">${d.groupeSanguin}</span></td><td><b>${esc(d.prenom)} ${esc(d.nom)}</b>${d.groupeSanguin === g ? '<div class="muted">Même groupe</div>' : ''}</td><td><a href="tel:${esc(d.telephone)}">${esc(d.telephone)}</a></td><td class="hide-sm"><a href="mailto:${esc(d.email)}">${esc(d.email)}</a></td></tr>`).join('')}
+      </tbody></table>` : `<p class="muted">Élargissez l'appel au centre régional de transfusion sanguine.</p>`}`;
+  } catch (e) { handle(e); }
+}
+</script>
+</body>
+</html>
